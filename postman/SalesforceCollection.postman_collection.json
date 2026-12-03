@@ -1,0 +1,424 @@
+{
+  "info": {
+    "_postman_id": "76daf37d-e8fb-4772-a102-10dabfc097f6",
+    "name": "SalesforceCollection",
+    "description": "Needs to be sterlized more - example tokens turned to variables. read the definition.yaml file to see, and then fix in postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60661279",
+    "_collection_link": "https://go.postman.co/collection/60661279-76daf37d-e8fb-4772-a102-10dabfc097f6?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Query",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const response = pm.response.json();",
+              "console.log(response);",
+              "// Extract the first Salesforce Contact",
+              "const contact = response.records[0];",
+              "",
+              "// Transform Salesforce fields into destination format",
+              "const destinationPayload = {",
+              "    source_customer_id: contact.Id,",
+              "    first_name: contact.FirstName,",
+              "    last_name: contact.LastName,",
+              "    email_address: contact.Email,",
+              "    company_name: contact.Account.Name,",
+              "    company_phone: contact.Account.Phone",
+              "};",
+              "",
+              "// Save transformed data for the next request",
+              "pm.collectionVariables.set(",
+              "    \"destinationPayload\",",
+              "    JSON.stringify(destinationPayload)",
+              ");",
+              "",
+              "// Display the transformed data in Postman Console",
+              "console.log(destinationPayload);",
+              "",
+              "// Validate the transformation",
+              "pm.test(\"Contact was successfully transformed\", function () {",
+              "    pm.expect(destinationPayload.first_name).to.eql(contact.FirstName);",
+              "    pm.expect(destinationPayload.last_name).to.eql(contact.LastName);",
+              "    pm.expect(destinationPayload.email_address)",
+              "        .to.eql(contact.Email);",
+              "    pm.expect(destinationPayload.company_name)",
+              "        .to.eql(contact.Account.Name);",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "oauth2",
+          "oauth2": [
+            {
+              "key": "clientId",
+              "value": "{{salesforce_consumer_key}}",
+              "type": "string"
+            },
+            {
+              "key": "accessTokenUrl",
+              "value": "https://orgfarm-012e96b37b-dev-ed.develop.my.salesforce.com/services/oauth2/token",
+              "type": "string"
+            },
+            {
+              "key": "authUrl",
+              "value": "https://orgfarm-012e96b37b-dev-ed.develop.my.salesforce.com/services/oauth2/authorize",
+              "type": "string"
+            },
+            {
+              "key": "tokenName",
+              "value": "Salesforce Developer",
+              "type": "string"
+            },
+            {
+              "key": "addTokenTo",
+              "value": "header",
+              "type": "string"
+            },
+            {
+              "key": "clientSecret",
+              "value": "{{salesforce_consumer_secret}}",
+              "type": "string"
+            },
+            {
+              "key": "scope",
+              "value": "api refresh_token",
+              "type": "string"
+            },
+            {
+              "key": "client_authentication",
+              "value": "body",
+              "type": "string"
+            },
+            {
+              "key": "redirect_uri",
+              "value": "https://oauth.pstmn.io/v1/callback",
+              "type": "string"
+            },
+            {
+              "key": "grant_type",
+              "value": "authorization_code_with_pkce",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{_accessToken}}",
+            "description": "Only used for Postman Notebooks. Auth is defined at collection-level and inherited down."
+          }
+        ],
+        "url": {
+          "raw": "{{_endpoint}}/services/data/v{{version}}/query/?q=SELECT Id, FirstName, LastName, Email, Title, AccountId, Account.Name FROM Contact WHERE Email = 'jane.smith@example.com' LIMIT 1",
+          "host": [
+            "{{_endpoint}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "v{{version}}",
+            "query",
+            ""
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "SELECT Id, FirstName, LastName, Email, Title, AccountId, Account.Name FROM Contact WHERE Email = 'jane.smith@example.com' LIMIT 1",
+              "description": "A SOQL query. Note that you will need to replace spaces with “+” characters in your query string to create a valid URI. An example query parameter string might look like: “SELECT+Name+FROM+MyObject”. If the SOQL query string is invalid, a MALFORMED_QUERY response is returned."
+            }
+          ]
+        },
+        "description": "Executes the specified SOQL query.\n\nIf the query results are too large, the response contains the first batch of results and a query identifier in the nextRecordsUrl field of the response. The identifier can be used in an additional request to retrieve the next batch.\nhttps://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/resources_query.htm"
+      },
+      "response": []
+    },
+    {
+      "name": "POST - Send Contact to External API",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const response = pm.response.json();",
+              "const received = response.json;",
+              "const destinationPayload = pm.collectionVariables.toObject(); ",
+              "",
+              "const sourceCustomerId = JSON.parse(",
+              "    pm.collectionVariables.get(\"destinationPayload\")",
+              ").source_customer_id; ",
+              "const expectedId = JSON.parse(",
+              "    pm.collectionVariables.get(\"destinationPayload\")",
+              ").source_customer_id;",
+              "const expectedFirstName = JSON.parse(",
+              "    pm.collectionVariables.get(\"destinationPayload\")",
+              ").first_name;",
+              "const expectedLastName = JSON.parse(",
+              "    pm.collectionVariables.get(\"destinationPayload\")",
+              ").last_name;",
+              "const expectedEmail = JSON.parse(",
+              "    pm.collectionVariables.get(\"destinationPayload\")",
+              ").email_address;",
+              "const expectedCompany = JSON.parse(",
+              "    pm.collectionVariables.get(\"destinationPayload\")",
+              ").company_name;",
+              "",
+              "// Test 1: HTTP status",
+              "pm.test(\"API returns HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// Test 2: Valid JSON",
+              "pm.test(\"Response is valid JSON\", function () {",
+              "    pm.expect(response).to.be.an(\"object\");",
+              "});",
+              "",
+              "// Test 3: Payload received",
+              "pm.test(\"Destination received the Contact\", function () {",
+              "    pm.expect(received).to.be.an(\"object\");",
+              "});",
+              "",
+              "// Test 4: Salesforce Contact ID",
+              "pm.test(\"Salesforce Contact ID matches\", function () {",
+              "    pm.expect(received.source_customer_id).to.eql(expectedId);",
+              "});",
+              "",
+              "// Test 5: First name",
+              "pm.test(\"First name matches Salesforce\", function () {",
+              "    pm.expect(received.first_name).to.eql(expectedFirstName);",
+              "});",
+              "",
+              "// Test 6: Last name",
+              "pm.test(\"Last name matches Salesforce\", function () {",
+              "    pm.expect(received.last_name).to.eql(expectedLastName);",
+              "});",
+              "",
+              "// Test 7: Email",
+              "pm.test(\"Email matches Salesforce\", function () {",
+              "    pm.expect(received.email_address).to.eql(expectedEmail);",
+              "});",
+              "",
+              "// Test 8: Company",
+              "pm.test(\"Company matches Salesforce\", function () {",
+              "    pm.expect(received.company_name).to.eql(expectedCompany);",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{{destinationPayload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://postman-echo.com/post",
+          "protocol": "https",
+          "host": [
+            "postman-echo",
+            "com"
+          ],
+          "path": [
+            "post"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      {
+        "key": "clientId",
+        "value": "{{salesforce_consumer_key_1644}}",
+        "type": "string"
+      },
+      {
+        "key": "accessTokenUrl",
+        "value": "https://orgfarm-012e96b37b-dev-ed.develop.my.salesforce.com/services/oauth2/token",
+        "type": "string"
+      },
+      {
+        "key": "authUrl",
+        "value": "https://orgfarm-012e96b37b-dev-ed.develop.my.salesforce.com/services/oauth2/authorize",
+        "type": "string"
+      },
+      {
+        "key": "tokenName",
+        "value": "Salesforce Developer",
+        "type": "string"
+      },
+      {
+        "key": "tokenType",
+        "value": "Bearer",
+        "type": "string"
+      },
+      {
+        "key": "addTokenTo",
+        "value": "header",
+        "type": "string"
+      },
+      {
+        "key": "clientSecret",
+        "value": "{{client_secret}}",
+        "type": "string"
+      },
+      {
+        "key": "scope",
+        "value": "api refresh_token",
+        "type": "string"
+      },
+      {
+        "key": "redirect_uri",
+        "value": "https://oauth.pstmn.io/v1/callback",
+        "type": "string"
+      },
+      {
+        "key": "grant_type",
+        "value": "authorization_code_with_pkce",
+        "type": "string"
+      },
+      {
+        "key": "accessToken",
+        "value": "{{salesforce_access_token_1543}}",
+        "type": "string"
+      },
+      {
+        "key": "token_id",
+        "value": "2f2ff2f8-cff3-4996-9fef-37645c239125",
+        "type": "string"
+      },
+      {
+        "key": "id",
+        "value": "collection/a4626A27aD0B82EfA41Efc29/ffad5405-fc8a-4175-822f-ed05ad22f17e/filesystem",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "_endpoint",
+      "value": ""
+    },
+    {
+      "key": "version",
+      "value": ""
+    },
+    {
+      "key": "destinationPayload",
+      "value": ""
+    },
+    {
+      "key": "salesforce_consumer_key_1644",
+      "secret": true
+    },
+    {
+      "key": "salesforce_access_token_0aki",
+      "secret": true
+    },
+    {
+      "key": "salesforce_access_token_0aki",
+      "secret": true
+    },
+    {
+      "key": "salesforce_access_token_0aki",
+      "secret": true
+    },
+    {
+      "key": "salesforce_access_token_0aki",
+      "secret": true
+    },
+    {
+      "key": "salesforce_consumer_key_1644",
+      "secret": true
+    },
+    {
+      "key": "salesforce_access_token_0aki",
+      "secret": true
+    },
+    {
+      "key": "salesforce_access_token_0aki",
+      "secret": true
+    },
+    {
+      "key": "salesforce_access_token_0aki",
+      "secret": true
+    },
+    {
+      "key": "salesforce_access_token_0aki",
+      "secret": true
+    },
+    {
+      "key": "client_secret",
+      "secret": true
+    },
+    {
+      "key": "salesforce_access_token_1543",
+      "secret": true
+    },
+    {
+      "key": "salesforce_client",
+      "secret": true,
+      "source": {
+        "provider": "postman",
+        "postman": {
+          "type": "local",
+          "secretId": "514fafe8-e9af-440a-a774-b96c05f2d6b1",
+          "vaultId": "local"
+        }
+      }
+    },
+    {
+      "key": "salesforce_consumer_key",
+      "secret": true,
+      "source": {
+        "provider": "postman",
+        "postman": {
+          "type": "local",
+          "secretId": "6053cb33-09be-48ef-ac30-32f9522acd22",
+          "vaultId": "local"
+        }
+      }
+    },
+    {
+      "key": "salesforce_consumer_secret",
+      "secret": true,
+      "source": {
+        "provider": "postman",
+        "postman": {
+          "type": "local",
+          "secretId": "67efc647-74eb-4a95-8e27-7db2d02c5585",
+          "vaultId": "local"
+        }
+      }
+    }
+  ]
+}
